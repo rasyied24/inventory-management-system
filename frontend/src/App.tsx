@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Package } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 type PingResponse = { message: string }
 
@@ -15,5 +17,12 @@ export default function App() {
       .catch((err: Error) => setStatus(`Gagal: ${err.message}`))
   }, [])
 
-  return <h1>API: {status}</h1>
+  return (
+    <main className="flex min-h-screen flex-col items-center justify-center gap-4">
+      <h1 className="text-2xl font-semibold">API: {status}</h1>
+      <Button>
+        <Package /> Toko ATK
+      </Button>
+    </main>
+  )
 }
