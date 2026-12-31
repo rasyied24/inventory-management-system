@@ -132,3 +132,8 @@
   --primary: oklch(0.52 0.2 260);
   --primary-foreground: oklch(0.985 0 0);
 }
+
+:root {
+  --card: #f8faff;
+  --border: #dbe2f3;
+}

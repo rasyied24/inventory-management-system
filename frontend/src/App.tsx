@@ -1,8 +1,10 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { useAuth } from '@/features/auth/auth-context'
+import AppLayout from '@/layouts/AppLayout'
 import DashboardPage from '@/pages/DashboardPage'
 import LoginPage from '@/pages/LoginPage'
+import PlaceholderPage from '@/pages/PlaceholderPage'
 
 function RouteGuard({ guestOnly = false }: { guestOnly?: boolean }) {
   const { user, loading } = useAuth()
@@ -14,6 +16,11 @@ function RouteGuard({ guestOnly = false }: { guestOnly?: boolean }) {
   return <Outlet />
 }
 
+function OwnerOnly() {
+  const { user } = useAuth()
+  return user?.role === 'owner' ? <Outlet /> : <Navigate to="/" replace />
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -23,7 +30,15 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
           </Route>
           <Route element={<RouteGuard />}>
-            <Route path="/" element={<DashboardPage />} />
+            <Route element={<AppLayout />}>
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/items" element={<PlaceholderPage title="Barang" />} />
+              <Route path="/transactions" element={<PlaceholderPage title="Transaksi Stok" />} />
+              <Route path="/reports" element={<PlaceholderPage title="Laporan" />} />
+              <Route element={<OwnerOnly />}>
+                <Route path="/users" element={<PlaceholderPage title="Pengguna" />} />
+              </Route>
+            </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
