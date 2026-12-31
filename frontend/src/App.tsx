@@ -1,28 +1,33 @@
-import { useEffect, useState } from 'react'
-import { Package } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router'
+import { AuthProvider } from '@/features/auth/AuthProvider'
+import { useAuth } from '@/features/auth/auth-context'
+import DashboardPage from '@/pages/DashboardPage'
+import LoginPage from '@/pages/LoginPage'
 
-type PingResponse = { message: string }
+function RouteGuard({ guestOnly = false }: { guestOnly?: boolean }) {
+  const { user, loading } = useAuth()
+
+  if (loading) return <p className="p-6 text-muted-foreground">Memuat...</p>
+  if (guestOnly && user) return <Navigate to="/" replace />
+  if (!guestOnly && !user) return <Navigate to="/login" replace />
+
+  return <Outlet />
+}
 
 export default function App() {
-  const [status, setStatus] = useState('Menghubungi API...')
-
-  useEffect(() => {
-    fetch('/api/ping', { headers: { Accept: 'application/json' } })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json() as Promise<PingResponse>
-      })
-      .then((data) => setStatus(data.message))
-      .catch((err: Error) => setStatus(`Gagal: ${err.message}`))
-  }, [])
-
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4">
-      <h1 className="text-2xl font-semibold">API: {status}</h1>
-      <Button>
-        <Package /> Toko ATK
-      </Button>
-    </main>
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route element={<RouteGuard guestOnly />}>
+            <Route path="/login" element={<LoginPage />} />
+          </Route>
+          <Route element={<RouteGuard />}>
+            <Route path="/" element={<DashboardPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   )
 }

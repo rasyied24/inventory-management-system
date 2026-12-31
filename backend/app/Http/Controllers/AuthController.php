@@ -13,9 +13,9 @@ class AuthController extends Controller
 {
     public function login(LoginRequest $request): JsonResponse
     {
-        $credentials = [...$request->validated(), 'is_active' => true];
+        $credentials = [...$request->safe()->only(['email', 'password']), 'is_active' => true];
 
-        if (! Auth::guard('web')->attempt($credentials)) {
+        if (! Auth::guard('web')->attempt($credentials, $request->boolean('remember'))) {
             throw ValidationException::withMessages([
                 'email' => 'Email atau password salah, atau akun tidak aktif.',
             ]);
