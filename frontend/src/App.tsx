@@ -3,6 +3,7 @@ import { AuthProvider } from '@/features/auth/AuthProvider'
 import { useAuth } from '@/features/auth/auth-context'
 import AppLayout from '@/layouts/AppLayout'
 import DashboardPage from '@/pages/DashboardPage'
+import ItemsPage from '@/pages/ItemsPage'
 import LoginPage from '@/pages/LoginPage'
 import PlaceholderPage from '@/pages/PlaceholderPage'
 
@@ -32,7 +33,7 @@ export default function App() {
           <Route element={<RouteGuard />}>
             <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardPage />} />
-              <Route path="/items" element={<PlaceholderPage title="Barang" />} />
+              <Route path="/items" element={<ItemsPage />} />
               <Route path="/transactions" element={<PlaceholderPage title="Transaksi Stok" />} />
               <Route path="/reports" element={<PlaceholderPage title="Laporan" />} />
               <Route element={<OwnerOnly />}>

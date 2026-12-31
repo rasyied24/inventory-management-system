@@ -10,7 +10,8 @@ class ItemIndexRequest extends FormRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:active,inactive'],
+            'status' => ['nullable', 'in:active,inactive,low,empty'],
+            'unit' => ['nullable', 'string', 'max:20'],
         ];
     }
 }

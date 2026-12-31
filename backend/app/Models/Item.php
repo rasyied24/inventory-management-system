@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Item extends Model
 {
     // current_stock sengaja tidak fillable
-    protected $fillable = ['item_code', 'name', 'unit', 'minimum_stock', 'is_active'];
+    protected $fillable = ['name', 'unit', 'minimum_stock', 'is_active'];
 
     protected $attributes = [
         'minimum_stock' => 0,

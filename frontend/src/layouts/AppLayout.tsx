@@ -7,7 +7,7 @@ import { useAuth } from '@/features/auth/auth-context'
 
 const menu = [
   { to: '/', label: 'Dashboard', icon: House },
-  { to: '/items', label: 'Barang', icon: Package },
+  { to: '/items', label: 'Master Barang', icon: Package },
   { to: '/transactions', label: 'Transaksi Stok', icon: ArrowLeftRight },
   { to: '/reports', label: 'Laporan', icon: FileText },
   { to: '/users', label: 'Pengguna', icon: Users, ownerOnly: true },

@@ -137,3 +137,12 @@
   --card: #f8faff;
   --border: #dbe2f3;
 }
+
+button:not(:disabled),
+[role='menuitem'] {
+  cursor: pointer;
+}
+
+[data-slot='button'] { border-radius: 0.65rem; transition: all 0.15s; }
+[data-slot='button']:active:not(:disabled) { transform: scale(0.97); }
+[data-slot='select-trigger'], [role='option'] { cursor: pointer; }

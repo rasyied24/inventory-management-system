@@ -14,6 +14,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::get('/items', [ItemController::class, 'index']);
+    Route::get('/items/summary', [ItemController::class, 'summary']);
     Route::get('/items/{item}', [ItemController::class, 'show'])->whereNumber('item');
 
     Route::middleware('role:owner')->group(function () {

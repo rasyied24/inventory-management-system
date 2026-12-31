@@ -15,7 +15,12 @@ class ItemController extends Controller
 
     public function index(ItemIndexRequest $request): LengthAwarePaginator
     {
-        return $this->items->paginate($request->validated('search'), $request->validated('status'));
+        return $this->items->paginate($request->validated());
+    }
+
+    public function summary(): array
+    {
+        return $this->items->summary();
     }
 
     public function show(Item $item): Item
