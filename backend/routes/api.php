@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\StockTransactionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +13,10 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,
 Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/user', fn (Request $request) => $request->user());
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::get('/transactions', [StockTransactionController::class, 'index']);
+    Route::post('/transactions', [StockTransactionController::class, 'store']);
+    Route::get('/transactions/{transaction}', [StockTransactionController::class, 'show'])->whereNumber('transaction');
 
     Route::get('/items', [ItemController::class, 'index']);
     Route::get('/items/summary', [ItemController::class, 'summary']);

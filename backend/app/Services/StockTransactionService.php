@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\TransactionType;
+use App\Models\Item;
+use App\Models\StockTransaction;
+use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class StockTransactionService
+{
+    public function record(User $user, array $data): StockTransaction
+    {
+        $key = $data['idempotency_key'];
+        $hash = $this->hash($user, $data);
+
+        if ($existing = $this->replay($key, $hash)) {
+            return $existing;
+        }
+
+        try {
+            return DB::transaction(function () use ($user, $data, $key, $hash) {
+                // Kunci baris barang: transaksi lain untuk barang ini harus antre
+                $item = Item::lockForUpdate()->findOrFail($data['item_id']);
+
+                // Cek ulang: request kembar mungkin selesai saat kita menunggu lock
+                if ($existing = $this->replay($key, $hash)) {
+                    return $existing;
+                }
+
+                $type = TransactionType::from($data['type']);
+                $this->guardRules($item, $data);
+
+                $sign = $type->increasesStock() ? 1 : -1;
+                $balance = $this->cents($item->current_stock) + $sign * $this->cents($data['quantity']);
+
+                if ($balance < 0) {
+                    $this->fail('quantity', 'Stok tidak cukup. Tersedia: '.$item->current_stock.' '.$item->unit.'.');
+                }
+                if ($balance > 999999999999) {
+                    $this->fail('quantity', 'Stok melebihi batas maksimum.');
+                }
+
+                $number = DB::scalar("SELECT nextval('transaction_number_seq')");
+
+                $transaction = StockTransaction::create([
+                    ...$data,
+                    'transaction_number' => sprintf('TRX-%s-%06d', now()->format('Ymd'), $number),
+                    'user_id' => $user->id,
+                    'request_hash' => $hash,
+                    'transaction_date' => today(),
+                ]);
+
+                $item->current_stock = number_format($balance / 100, 2, '.', '');
+                $item->save();
+
+                return $transaction;
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            // Key sama dipakai bersamaan untuk barang berbeda
+            return $this->replay($key, $hash) ?? throw $e;
+        }
+    }
+
+    private function replay(string $key, string $hash): ?StockTransaction
+    {
+        $existing = StockTransaction::where('idempotency_key', $key)->first();
+
+        if ($existing) {
+            abort_unless(hash_equals($existing->request_hash, $hash), 409, 'Idempotency key sudah dipakai untuk data berbeda.');
+        }
+
+        return $existing;
+    }
+
+    private function guardRules(Item $item, array $data): void
+    {
+        $reason = $data['reason'] ?? null;
+
+        if (! $item->is_active && $reason !== 'CORRECTION') {
+            $this->fail('item_id', 'Barang nonaktif tidak bisa ditransaksikan.');
+        }
+
+        if ($reason === 'OPENING_STOCK' && ($data['type'] !== 'ADJUSTMENT_IN'
+            || StockTransaction::where('item_id', $item->id)->exists())) {
+            $this->fail('reason', 'Stok awal hanya untuk ADJUSTMENT_IN pada barang tanpa riwayat.');
+        }
+
+        if ($reason === 'CORRECTION' && StockTransaction::whereKey($data['corrects_transaction_id'])
+            ->where('item_id', $item->id)->doesntExist()) {
+            $this->fail('corrects_transaction_id', 'Transaksi asal harus untuk barang yang sama.');
+        }
+    }
+
+    private function hash(User $user, array $data): string
+    {
+        unset($data['idempotency_key']);
+        $data['quantity'] = $this->cents($data['quantity']);
+        $data['item_id'] = (int) $data['item_id'];
+        $data = array_filter($data, fn ($value) => $value !== null);
+        ksort($data);
+
+        return hash('sha256', json_encode([$user->id, $data]));
+    }
+
+    private function cents(mixed $value): int
+    {
+        return (int) round((float) $value * 100);
+    }
+
+    private function fail(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => $message]);
+    }
+}

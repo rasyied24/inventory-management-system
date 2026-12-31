@@ -7,6 +7,7 @@ return new class extends Migration
 {
     public function up(): void
     {
+        DB::statement('DROP SEQUENCE IF EXISTS item_code_seq');
         DB::statement('CREATE SEQUENCE item_code_seq');
 
         // Lanjutkan dari nomor terbesar yang sudah ada
