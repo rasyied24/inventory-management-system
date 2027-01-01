@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatQty, toDecimal } from '@/features/items/types'
 import { api } from '@/lib/api'
+import { useAuth } from '@/features/auth/auth-context'
+import { getPending, sendTransaction } from './pending'
 import { uuid, type Transaction } from './types'
 
 type Option = { id: number; item_code: string; name: string; unit: string; current_stock: string }
@@ -15,6 +17,7 @@ type Props = { original: Transaction | null; onClose: () => void; onSaved: () =>
 
 export default function TransactionFormDialog({ original, onClose, onSaved }: Props) {
   const [key] = useState(uuid)
+  const userId = useAuth().user!.id
   const [items, setItems] = useState<Option[]>([])
   const [form, setForm] = useState({
     item_id: original ? String(original.item.id) : '',
@@ -45,7 +48,7 @@ export default function TransactionFormDialog({ original, onClose, onSaved }: Pr
     setError('')
     const opening = form.kind === 'OPENING'
     try {
-      await api('/api/transactions', 'POST', {
+      await sendTransaction(userId, { key, summary: `${kind}: ${formatQty(form.quantity)} ${unit} ${name}`, body: {
         item_id: Number(form.item_id),
         type: opening ? 'ADJUSTMENT_IN' : form.kind,
         quantity: form.quantity,
@@ -55,10 +58,14 @@ export default function TransactionFormDialog({ original, onClose, onSaved }: Pr
         supplier_name: form.kind === 'IN' ? form.partner : null,
         destination: form.kind === 'OUT' ? form.partner : null,
         notes: form.notes,
-      }, { 'Idempotency-Key': key })
+      } })
       toast.success('Transaksi disimpan.')
       onSaved()
     } catch (e) {
+      if (getPending(userId)) {
+        toast.error('Status transaksi belum pasti. Gunakan tombol Kirim ulang.')
+        return onSaved()
+      }
       setError(e instanceof Error ? e.message : 'Gagal menyimpan.')
       setSaving(false)
       setConfirming(false)

@@ -17,13 +17,10 @@ function csrfToken(): string {
 export async function api<T>(url: string, method = 'GET', body?: unknown, extra: Record<string, string> = {}): Promise<T> {
   const response = await fetch(url, {
     method,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-XSRF-TOKEN': csrfToken(),
-      ...extra,
-    },
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': csrfToken(), ...extra },
     body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch(() => {
+    throw new ApiError(0, 'Koneksi terputus. Periksa jaringan lalu coba lagi.')
   })
 
   if (response.status === 204) return undefined as T
@@ -31,7 +28,12 @@ export async function api<T>(url: string, method = 'GET', body?: unknown, extra:
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
-    throw new ApiError(response.status, data?.message ?? 'Terjadi kesalahan.', data?.errors)
+    // Sesi habis atau akun dinonaktifkan: kembali ke halaman login
+    const expired = [401, 419].includes(response.status) || data?.message === 'Akun Anda tidak aktif.'
+    if (expired && !['/api/user', '/api/login'].includes(url)) window.location.assign('/login')
+
+    const message = response.status >= 500 ? 'Server sedang bermasalah. Coba lagi.' : data?.message
+    throw new ApiError(response.status, message ?? 'Terjadi kesalahan.', data?.errors)
   }
 
   return data as T

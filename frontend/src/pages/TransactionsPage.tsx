@@ -12,6 +12,8 @@ import { formatQty, type Paginated } from '@/features/items/types'
 import TransactionFormDialog from '@/features/transactions/TransactionFormDialog'
 import { typeInfo, type Transaction } from '@/features/transactions/types'
 import { api } from '@/lib/api'
+import { useAuth } from '@/features/auth/auth-context'
+import { getPending, sendTransaction } from '@/features/transactions/pending'
 
 export default function TransactionsPage() {
   const [filters, setFilters] = useState({ search: '', type: '', page: 1 })
@@ -19,6 +21,19 @@ export default function TransactionsPage() {
   const [list, setList] = useState<Paginated<Transaction>>()
   const [form, setForm] = useState<{ original: Transaction | null }>()
   const [detail, setDetail] = useState<Transaction>()
+  const userId = useAuth().user!.id
+  const pending = getPending(userId)
+
+  async function resend() {
+    if (!pending) return
+    try {
+      await sendTransaction(userId, pending)
+      toast.success('Transaksi tersimpan satu kali.')
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Gagal mengirim.')
+    }
+    setVersion((v) => v + 1)
+  }
   const [params, setParams] = useSearchParams()
   const itemId = params.get('item') ?? ''
   const query = new URLSearchParams({ ...filters, item_id: itemId, page: String(filters.page) }).toString()
@@ -53,7 +68,14 @@ export default function TransactionsPage() {
   return (
     <div className="space-y-5">
       <PageHeader icon={ArrowLeftRight} title="Transaksi Stok" description="Catat dan telusuri pergerakan stok"
-        action={<Button className="h-11 px-5" onClick={() => setForm({ original: null })}><Plus /> Catat Transaksi</Button>} />
+        action={<Button disabled={!!pending} className="h-11 px-5" onClick={() => setForm({ original: null })}><Plus /> Catat Transaksi</Button>} />
+
+      {pending && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-300 bg-orange-50 px-4 py-3 text-sm">
+          <span>Belum terkonfirmasi: <b>{pending.summary}</b>. Aman dikirim ulang, tidak akan dobel.</span>
+          <Button size="sm" onClick={() => void resend()}>Kirim ulang</Button>
+        </div>
+      )}
 
       {itemId && (
         <div className="flex items-center justify-between rounded-xl border bg-white px-4 py-2 text-sm">
@@ -123,7 +145,7 @@ export default function TransactionsPage() {
               <div key={label} className="contents"><dt className="text-muted-foreground">{label}</dt><dd>{value}</dd></div>
             ))}
           </dl>
-          <Button variant="outline" onClick={() => { setForm({ original: detail ?? null }); setDetail(undefined) }}>Koreksi transaksi</Button>
+          <Button variant="outline" disabled={!!pending} onClick={() => { setForm({ original: detail ?? null }); setDetail(undefined) }}>Koreksi transaksi</Button>
         </DialogContent>
       </Dialog>
 
