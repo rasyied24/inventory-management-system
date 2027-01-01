@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/AppLayout'
 import DashboardPage from '@/pages/DashboardPage'
 import ItemsPage from '@/pages/ItemsPage'
 import LoginPage from '@/pages/LoginPage'
+import ReportsPage from '@/pages/ReportsPage'
 import TransactionsPage from '@/pages/TransactionsPage'
 import PlaceholderPage from '@/pages/PlaceholderPage'
 
@@ -36,7 +37,7 @@ export default function App() {
               <Route path="/" element={<DashboardPage />} />
               <Route path="/items" element={<ItemsPage />} />
               <Route path="/transactions" element={<TransactionsPage />} />
-              <Route path="/reports" element={<PlaceholderPage title="Laporan" />} />
+              <Route path="/reports" element={<ReportsPage />} />
               <Route element={<OwnerOnly />}>
                 <Route path="/users" element={<PlaceholderPage title="Pengguna" />} />
               </Route>
