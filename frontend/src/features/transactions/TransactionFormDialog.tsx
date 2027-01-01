@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { formatQty } from '@/features/items/types'
+import { formatQty, toDecimal } from '@/features/items/types'
 import { api } from '@/lib/api'
 import { uuid, type Transaction } from './types'
 
@@ -102,7 +102,8 @@ export default function TransactionFormDialog({ original, onClose, onSaved }: Pr
           </div>
           <div className="space-y-1">
             <Label htmlFor="quantity">Jumlah</Label>
-            <Input id="quantity" type="number" min="0.01" step="0.01" required value={form.quantity} onChange={(e) => set({ quantity: e.target.value })} />
+            <Input id="quantity" type="text" inputMode="decimal" required pattern="[0-9]+([.][0-9]{1,2})?" title="Isi angka, maksimal 2 desimal" value={form.quantity}
+              onChange={(e) => { const v = toDecimal(e.target.value); if (v !== null) set({ quantity: v }) }} />
           </div>
           {(form.kind === 'IN' || form.kind === 'OUT') && (
             <div className="space-y-1">

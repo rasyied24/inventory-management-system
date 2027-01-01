@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api, ApiError } from '@/lib/api'
-import type { Item } from './types'
+import { toDecimal, type Item } from './types'
 
 const fields = [
   { name: 'name', label: 'Nama barang', type: 'text' },
@@ -50,8 +50,12 @@ export default function ItemFormDialog({ item, onClose, onSaved }: Props) {
           {fields.map(({ name, label, type }) => (
             <div key={name} className="space-y-1">
               <Label htmlFor={name}>{label}</Label>
-              <Input id={name} type={type} required min={0} step={type === 'number' ? '0.01' : undefined}
-                value={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.value })} />
+              <Input id={name} type="text" required inputMode={type === 'number' ? 'decimal' : 'text'}
+                pattern={type === 'number' ? '[0-9]+([.][0-9]{1,2})?' : undefined}
+                value={form[name]} onChange={(e) => {
+                  const v = type === 'number' ? toDecimal(e.target.value) : e.target.value
+                  if (v !== null) setForm({ ...form, [name]: v })
+                }} />
               {errors[name] && <p className="text-sm text-destructive">{errors[name][0]}</p>}
             </div>
           ))}

@@ -13,3 +13,9 @@ export type Paginated<T> = { data: T[]; current_page: number; last_page: number;
 
 export const formatQty = (value: string) =>
   new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(Number(value))
+
+// null berarti ketikan ditolak
+export const toDecimal = (value: string) => {
+  const v = value.replace(',', '.')
+  return /^\d{0,10}(\.\d{0,2})?$/.test(v) ? v : null
+}

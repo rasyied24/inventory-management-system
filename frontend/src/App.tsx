@@ -5,9 +5,9 @@ import AppLayout from '@/layouts/AppLayout'
 import DashboardPage from '@/pages/DashboardPage'
 import ItemsPage from '@/pages/ItemsPage'
 import LoginPage from '@/pages/LoginPage'
+import UsersPage from '@/pages/UsersPage'
 import ReportsPage from '@/pages/ReportsPage'
 import TransactionsPage from '@/pages/TransactionsPage'
-import PlaceholderPage from '@/pages/PlaceholderPage'
 
 function RouteGuard({ guestOnly = false }: { guestOnly?: boolean }) {
   const { user, loading } = useAuth()
@@ -39,7 +39,7 @@ export default function App() {
               <Route path="/transactions" element={<TransactionsPage />} />
               <Route path="/reports" element={<ReportsPage />} />
               <Route element={<OwnerOnly />}>
-                <Route path="/users" element={<PlaceholderPage title="Pengguna" />} />
+                <Route path="/users" element={<UsersPage />} />
               </Route>
             </Route>
           </Route>

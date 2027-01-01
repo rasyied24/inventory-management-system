@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\StockReportController;
 use App\Http\Controllers\StockTransactionController;
+use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +29,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/items/{item}', [ItemController::class, 'show'])->whereNumber('item');
 
     Route::middleware('role:owner')->group(function () {
+        Route::get('/users', [UserController::class, 'index']);
+        Route::post('/users', [UserController::class, 'store']);
+        Route::put('/users/{user}', [UserController::class, 'update'])->whereNumber('user');
         Route::post('/items', [ItemController::class, 'store']);
         Route::put('/items/{item}', [ItemController::class, 'update'])->whereNumber('item');
     });
