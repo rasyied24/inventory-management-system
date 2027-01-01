@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Ellipsis, Eye, EyeOff, Package, PackageX, Pencil, Plus, Search, TriangleAlert, X } from 'lucide-react'
+import { Ban, CircleCheck, Ellipsis, Eye, Package, PackageX, Pencil, Plus, Search, TriangleAlert, X } from 'lucide-react'
 import { toast } from 'sonner'
 import PageHeader from '@/components/shared/PageHeader'
 import StatCard from '@/components/shared/StatCard'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -15,6 +14,7 @@ import { useAuth } from '@/features/auth/auth-context'
 import ItemFormDialog from '@/features/items/ItemFormDialog'
 import { formatQty, type Item, type Paginated } from '@/features/items/types'
 import { api } from '@/lib/api'
+import { askReason, confirmAction } from '@/lib/confirm'
 
 type Summary = { total: number; low_stock: number; empty_stock: number; inactive: number; units: string[] }
 
@@ -36,7 +36,6 @@ export default function ItemsPage() {
   const [result, setResult] = useState<{ key: string; list?: Paginated<Item>; error?: string }>()
   const [editing, setEditing] = useState<Item | 'new' | null>(null)
   const [detail, setDetail] = useState<Item | null>(null)
-  const [toggling, setToggling] = useState<Item | null>(null)
 
   const query = new URLSearchParams({ ...filters, page: String(filters.page) }).toString()
   const key = `${query}#${version}`
@@ -59,9 +58,9 @@ export default function ItemsPage() {
     return () => { cancelled = true; clearTimeout(timer) }
   }, [query, key])
 
-  async function toggleStatus(item: Item) {
+  async function toggleStatus(item: Item, reason?: string) {
     try {
-      await api(`/api/items/${item.id}`, 'PUT', { ...item, is_active: !item.is_active })
+      await api(`/api/items/${item.id}`, 'PUT', { ...item, is_active: !item.is_active, deactivation_reason: reason })
       toast.success('Status barang diubah.')
       refresh()
     } catch (e) {
@@ -69,11 +68,20 @@ export default function ItemsPage() {
     }
   }
 
+  async function askToggle(item: Item) {
+    if (item.is_active) {
+      const reason = await askReason(`Nonaktifkan ${item.name}?`)
+      if (reason) await toggleStatus(item, reason)
+    } else if (await confirmAction(`Aktifkan ${item.name}?`, 'Barang bisa ditransaksikan lagi.', 'Ya, aktifkan')) {
+      await toggleStatus(item)
+    }
+  }
+
   const cards = [
     { label: 'Total Barang', value: summary?.total, status: '', icon: Package, color: 'bg-blue-50 text-blue-600' },
     { label: 'Stok Minimum', value: summary?.low_stock, status: 'low', icon: TriangleAlert, color: 'bg-orange-50 text-orange-600' },
     { label: 'Stok Habis', value: summary?.empty_stock, status: 'empty', icon: PackageX, color: 'bg-red-50 text-red-600' },
-    { label: 'Nonaktif', value: summary?.inactive, status: 'inactive', icon: EyeOff, color: 'bg-slate-100 text-slate-600' },
+    { label: 'Nonaktif', value: summary?.inactive, status: 'inactive', icon: Ban, color: 'bg-slate-100 text-slate-600' },
   ]
 
   return (
@@ -127,7 +135,7 @@ export default function ItemsPage() {
             <TableHeader>
               <TableRow className="bg-slate-50 text-xs uppercase">
                 <TableHead>Barang</TableHead><TableHead>Stok</TableHead>
-                <TableHead>Status</TableHead><TableHead className="w-px text-right">Aksi</TableHead>
+                <TableHead>Status</TableHead><TableHead>Alasan Nonaktif</TableHead><TableHead className="w-px text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -143,17 +151,18 @@ export default function ItemsPage() {
                       <p className={`tabular-nums ${status.text}`}><b className="text-base">{formatQty(item.current_stock)}</b> <span className="text-xs">{item.unit}</span></p>
                     </TableCell>
                     <TableCell><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${status.badge}`}>{status.label}</span></TableCell>
+                    <TableCell className="max-w-56 truncate text-muted-foreground" title={item.deactivation_reason ?? ''}>{item.deactivation_reason ?? '—'}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" className="hover:bg-blue-100 hover:text-primary" aria-label={`Aksi untuk ${item.name}`}><Ellipsis /></Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-40">
+                        <DropdownMenuContent align="end" className="w-56">
                           <DropdownMenuItem onSelect={() => setDetail(item)}><Eye /> Detail</DropdownMenuItem>
                           {isOwner && <>
                             <DropdownMenuItem onSelect={() => setEditing(item)}><Pencil /> Edit</DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => setToggling(item)}>
-                              {item.is_active ? <><EyeOff /> Nonaktifkan</> : <><Eye /> Aktifkan</>}
+                            <DropdownMenuItem disabled={item.is_active && Number(item.current_stock) > 0} onSelect={() => void askToggle(item)}>
+                              {item.is_active ? <><Ban /> {Number(item.current_stock) > 0 ? 'Nonaktifkan (stok ada)' : 'Nonaktifkan'}</> : <><CircleCheck /> Aktifkan</>}
                             </DropdownMenuItem>
                           </>}
                         </DropdownMenuContent>
@@ -188,22 +197,11 @@ export default function ItemsPage() {
             <dt className="text-muted-foreground">Stok saat ini</dt><dd>{formatQty(detail.current_stock)} {detail.unit}</dd>
             <dt className="text-muted-foreground">Stok minimum</dt><dd>{formatQty(detail.minimum_stock)} {detail.unit}</dd>
             <dt className="text-muted-foreground">Status</dt><dd>{statusOf(detail).label}</dd>
+            {detail.deactivation_reason && <><dt className="text-muted-foreground">Alasan nonaktif</dt><dd>{detail.deactivation_reason}</dd></>}
           </dl>}
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!toggling} onOpenChange={(open) => !open && setToggling(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{toggling?.is_active ? 'Nonaktifkan' : 'Aktifkan'} {toggling?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>Riwayat barang tetap tersimpan.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={() => toggling && void toggleStatus(toggling)}>Ya, lanjutkan</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }

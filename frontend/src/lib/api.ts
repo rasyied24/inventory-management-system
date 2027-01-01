@@ -14,13 +14,14 @@ function csrfToken(): string {
   return match ? decodeURIComponent(match[1]) : ''
 }
 
-export async function api<T>(url: string, method = 'GET', body?: unknown): Promise<T> {
+export async function api<T>(url: string, method = 'GET', body?: unknown, extra: Record<string, string> = {}): Promise<T> {
   const response = await fetch(url, {
     method,
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
       'X-XSRF-TOKEN': csrfToken(),
+      ...extra,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })

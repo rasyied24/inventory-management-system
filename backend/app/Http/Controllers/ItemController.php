@@ -18,6 +18,11 @@ class ItemController extends Controller
         return $this->items->paginate($request->validated());
     }
 
+    public function options()
+    {
+        return Item::where('is_active', true)->orderBy('name')->get(['id', 'item_code', 'name', 'unit', 'current_stock']);
+    }
+
     public function summary(): array
     {
         return $this->items->summary();

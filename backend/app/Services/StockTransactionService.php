@@ -38,7 +38,7 @@ class StockTransactionService
                 $balance = $this->cents($item->current_stock) + $sign * $this->cents($data['quantity']);
 
                 if ($balance < 0) {
-                    $this->fail('quantity', 'Stok tidak cukup. Tersedia: '.$item->current_stock.' '.$item->unit.'.');
+                    $this->fail('quantity', 'Stok tidak cukup. Tersedia: '.rtrim(rtrim(number_format((float) $item->current_stock, 2, ',', '.'), '0'), ',').' '.$item->unit.'.');
                 }
                 if ($balance > 999999999999) {
                     $this->fail('quantity', 'Stok melebihi batas maksimum.');

@@ -6,6 +6,7 @@ use App\Models\Item;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ItemService
 {
@@ -48,9 +49,27 @@ class ItemService
 
     public function update(Item $item, array $data): Item
     {
-        $item->update($data);
+        return DB::transaction(function () use ($item, $data) {
+            $locked = Item::lockForUpdate()->findOrFail($item->id);
 
-        return $item;
+            $deactivating = $locked->is_active && ! ($data['is_active'] ?? true);
+
+            if ($deactivating && (float) $locked->current_stock > 0) {
+                throw ValidationException::withMessages([
+                    'is_active' => 'Barang masih memiliki stok, tidak bisa dinonaktifkan.',
+                ]);
+            }
+
+            if (! array_key_exists('is_active', $data)) {
+                unset($data['deactivation_reason']);
+            } elseif ($data['is_active']) {
+                $data['deactivation_reason'] = null;
+            }
+
+            $locked->update($data);
+
+            return $locked;
+        });
     }
 
     private function filterStatus(Builder $query, string $status): Builder

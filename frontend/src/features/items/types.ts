@@ -6,6 +6,7 @@ export type Item = {
   minimum_stock: string
   current_stock: string
   is_active: boolean
+  deactivation_reason: string | null
 }
 
 export type Paginated<T> = { data: T[]; current_page: number; last_page: number; total: number }

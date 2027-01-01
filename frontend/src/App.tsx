@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/AppLayout'
 import DashboardPage from '@/pages/DashboardPage'
 import ItemsPage from '@/pages/ItemsPage'
 import LoginPage from '@/pages/LoginPage'
+import TransactionsPage from '@/pages/TransactionsPage'
 import PlaceholderPage from '@/pages/PlaceholderPage'
 
 function RouteGuard({ guestOnly = false }: { guestOnly?: boolean }) {
@@ -34,7 +35,7 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardPage />} />
               <Route path="/items" element={<ItemsPage />} />
-              <Route path="/transactions" element={<PlaceholderPage title="Transaksi Stok" />} />
+              <Route path="/transactions" element={<TransactionsPage />} />
               <Route path="/reports" element={<PlaceholderPage title="Laporan" />} />
               <Route element={<OwnerOnly />}>
                 <Route path="/users" element={<PlaceholderPage title="Pengguna" />} />

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ItemRequest extends FormRequest
 {
@@ -14,6 +15,7 @@ class ItemRequest extends FormRequest
             'unit' => ['required', 'string', 'max:20'],
             'minimum_stock' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'is_active' => ['sometimes', 'boolean'],
+            'deactivation_reason' => [Rule::requiredIf(fn () => $this->has('is_active') && ! $this->boolean('is_active')), 'nullable', 'string', 'max:255'],
         ];
     }
 
@@ -32,6 +34,7 @@ class ItemRequest extends FormRequest
             'name' => 'Nama barang',
             'unit' => 'Satuan',
             'minimum_stock' => 'Stok minimum',
+            'deactivation_reason' => 'Alasan',
         ];
     }
 }
