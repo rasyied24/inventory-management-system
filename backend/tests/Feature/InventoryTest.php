@@ -51,7 +51,7 @@ class InventoryTest extends TestCase
     public function test_login_and_logout(): void
     {
         $user = $this->user();
-        $this->withHeader('Origin', 'http://inventory-management.test:5173');
+        $this->withHeader('Origin', 'http://localhost:5173');
 
         $this->postJson('/api/login', ['email' => $user->email, 'password' => 'password'])->assertOk();
         $this->assertAuthenticatedAs($user, 'web');
