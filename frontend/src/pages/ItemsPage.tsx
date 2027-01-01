@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Ban, CircleCheck, Ellipsis, Eye, Package, PackageX, Pencil, Plus, Search, TriangleAlert, X } from 'lucide-react'
+import { Ban, History, CircleCheck, Ellipsis, Eye, Package, PackageX, Pencil, Plus, Search, TriangleAlert, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { useNavigate } from 'react-router'
 import PageHeader from '@/components/shared/PageHeader'
 import StatCard from '@/components/shared/StatCard'
 import { Button } from '@/components/ui/button'
@@ -30,6 +31,7 @@ const empty = { search: '', status: '', unit: '', page: 1 }
 
 export default function ItemsPage() {
   const isOwner = useAuth().user?.role === 'owner'
+  const navigate = useNavigate()
   const [filters, setFilters] = useState(empty)
   const [version, setVersion] = useState(0)
   const [summary, setSummary] = useState<Summary>()
@@ -159,6 +161,7 @@ export default function ItemsPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56">
                           <DropdownMenuItem onSelect={() => setDetail(item)}><Eye /> Detail</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => navigate(`/transactions?item=${item.id}`)}><History /> Riwayat</DropdownMenuItem>
                           {isOwner && <>
                             <DropdownMenuItem onSelect={() => setEditing(item)}><Pencil /> Edit</DropdownMenuItem>
                             <DropdownMenuItem disabled={item.is_active && Number(item.current_stock) > 0} onSelect={() => void askToggle(item)}>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeftRight, Eye, Plus } from 'lucide-react'
 import { toast } from 'sonner'
+import { useSearchParams } from 'react-router'
 import PageHeader from '@/components/shared/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -18,7 +19,9 @@ export default function TransactionsPage() {
   const [list, setList] = useState<Paginated<Transaction>>()
   const [form, setForm] = useState<{ original: Transaction | null }>()
   const [detail, setDetail] = useState<Transaction>()
-  const query = new URLSearchParams({ ...filters, page: String(filters.page) }).toString()
+  const [params, setParams] = useSearchParams()
+  const itemId = params.get('item') ?? ''
+  const query = new URLSearchParams({ ...filters, item_id: itemId, page: String(filters.page) }).toString()
 
   useEffect(() => {
     let cancelled = false
@@ -52,6 +55,13 @@ export default function TransactionsPage() {
       <PageHeader icon={ArrowLeftRight} title="Transaksi Stok" description="Catat dan telusuri pergerakan stok"
         action={<Button className="h-11 px-5" onClick={() => setForm({ original: null })}><Plus /> Catat Transaksi</Button>} />
 
+      {itemId && (
+        <div className="flex items-center justify-between rounded-xl border bg-white px-4 py-2 text-sm">
+          <span>Riwayat barang: <b>{list?.data[0]?.item.name ?? '—'}</b></span>
+          <Button variant="outline" size="sm" onClick={() => { setParams({}); setFilters({ ...filters, page: 1 }) }}>Tampilkan semua</Button>
+        </div>
+      )}
+
       <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
         <div className="flex flex-wrap gap-3 border-b p-4">
           <Input className="h-10 max-w-sm rounded-xl" placeholder="Cari nomor transaksi atau barang..." aria-label="Cari transaksi"
@@ -72,7 +82,7 @@ export default function TransactionsPage() {
             <TableHeader>
               <TableRow className="bg-slate-50 text-xs uppercase">
                 <TableHead>Transaksi</TableHead><TableHead>Barang</TableHead><TableHead>Jenis</TableHead>
-                <TableHead className="text-right">Jumlah</TableHead><TableHead>Oleh</TableHead><TableHead className="w-px">Aksi</TableHead>
+                <TableHead className="text-right">Jumlah</TableHead>{itemId && <TableHead className="text-right">Saldo</TableHead>}<TableHead>Oleh</TableHead><TableHead className="w-px">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -85,6 +95,7 @@ export default function TransactionsPage() {
                   <TableCell>{t.item.name}</TableCell>
                   <TableCell><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${typeInfo[t.type].color}`}>{typeInfo[t.type].label}</span></TableCell>
                   <TableCell className="text-right font-semibold tabular-nums">{qty(t)}</TableCell>
+                  {itemId && <TableCell className="text-right tabular-nums">{t.balance && formatQty(t.balance)}</TableCell>}
                   <TableCell>{t.user.name}</TableCell>
                   <TableCell><Button variant="ghost" size="icon" aria-label="Detail" onClick={() => void open(t.id)}><Eye /></Button></TableCell>
                 </TableRow>

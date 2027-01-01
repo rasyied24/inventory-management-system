@@ -7,6 +7,7 @@ use App\Models\StockTransaction;
 use App\Services\StockTransactionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class StockTransactionController extends Controller
 {
@@ -14,9 +15,24 @@ class StockTransactionController extends Controller
 
     public function index(Request $request)
     {
-        $filters = $request->validate(['search' => 'nullable|string|max:100', 'type' => 'nullable|string|max:20']);
+        $filters = $request->validate([
+            'search' => 'nullable|string|max:100',
+            'type' => 'nullable|string|max:20',
+            'item_id' => 'nullable|integer',
+        ]);
 
-        return StockTransaction::with(self::RELATIONS)->filter($filters)->latest('id')->paginate(10);
+        return StockTransaction::with(self::RELATIONS)
+            ->filter($filters)
+            ->when($filters['item_id'] ?? null, fn ($query, $itemId) => $query
+                ->where('item_id', $itemId)
+                ->select('stock_transactions.*')
+                // Saldo setelah tiap transaksi
+                ->selectSub(DB::table('stock_transactions as s')
+                    ->whereColumn('s.item_id', 'stock_transactions.item_id')
+                    ->whereColumn('s.id', '<=', 'stock_transactions.id')
+                    ->selectRaw("sum(case when s.type in ('IN','ADJUSTMENT_IN') then s.quantity else -s.quantity end)"), 'balance'))
+            ->latest('id')
+            ->paginate(10);
     }
 
     public function show(StockTransaction $transaction): StockTransaction
@@ -27,8 +43,7 @@ class StockTransactionController extends Controller
     public function store(StockTransactionRequest $request, StockTransactionService $service): JsonResponse
     {
         $transaction = $service->record($request->user(), $request->validated());
-        $status = $transaction->wasRecentlyCreated ? 201 : 200;
 
-        return response()->json($transaction->load(self::RELATIONS), $status);
+        return response()->json($transaction->load(self::RELATIONS), $transaction->wasRecentlyCreated ? 201 : 200);
     }
 }

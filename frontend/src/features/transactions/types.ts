@@ -3,6 +3,7 @@ export type Transaction = {
   transaction_number: string
   type: 'IN' | 'OUT' | 'ADJUSTMENT_IN' | 'ADJUSTMENT_OUT'
   quantity: string
+  balance?: string
   transaction_date: string
   created_at: string
   reason: string | null
