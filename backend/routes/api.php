@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\StockReportController;
 use App\Http\Controllers\StockTransactionController;
@@ -14,6 +15,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,
 Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/user', fn (Request $request) => $request->user());
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/dashboard', DashboardController::class);
     Route::get('/reports/monthly', [StockReportController::class, 'monthly']);
 
     Route::get('/transactions', [StockTransactionController::class, 'index']);
