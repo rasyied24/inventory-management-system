@@ -60,6 +60,7 @@ export default function TransactionFormDialog({ original, onClose, onSaved }: Pr
         destination: form.kind === 'OUT' ? form.partner : null,
         notes: form.notes,
         transaction_date: original ? null : form.date,
+        known_corrections: original ? (original.corrections?.length ?? 0) : null,
       } })
       toast.success('Transaksi disimpan.')
       onSaved()
@@ -85,6 +86,11 @@ export default function TransactionFormDialog({ original, onClose, onSaved }: Pr
           <DialogTitle>{original ? `Koreksi ${original.transaction_number}` : 'Catat transaksi'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
+          {!!original?.corrections?.length && (
+            <p className="rounded-lg bg-orange-50 p-3 text-sm text-orange-800">
+              Transaksi ini sudah dikoreksi: {original.corrections.map((c) => c.transaction_number).join(', ')}. Pastikan tidak mengoreksi dua kali.
+            </p>
+          )}
           {original ? (
             <p className="rounded-lg bg-muted p-3 text-sm">
               {original.item.name}, tercatat {formatQty(original.quantity)} {original.item.unit}. Isi selisihnya saja.

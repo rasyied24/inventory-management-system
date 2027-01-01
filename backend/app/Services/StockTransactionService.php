@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\StockTransaction;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -33,6 +34,7 @@ class StockTransactionService
 
                 $type = TransactionType::from($data['type']);
                 $this->guardRules($item, $data);
+                $this->guardRepeatCorrection($data);
 
                 $sign = $type->increasesStock() ? 1 : -1;
                 $balance = $this->cents($item->current_stock) + $sign * $this->cents($data['quantity']);
@@ -57,7 +59,7 @@ class StockTransactionService
                 $number = DB::scalar("SELECT nextval('transaction_number_seq')");
 
                 $transaction = StockTransaction::create([
-                    ...$data,
+                    ...Arr::except($data, 'known_corrections'),
                     'transaction_number' => sprintf('TRX-%s-%06d', now()->format('Ymd'), $number),
                     'user_id' => $user->id,
                     'request_hash' => $hash,
@@ -127,6 +129,20 @@ class StockTransactionService
         if ($reason === 'CORRECTION' && StockTransaction::whereKey($data['corrects_transaction_id'])
             ->where('item_id', $item->id)->doesntExist()) {
             $this->fail('corrects_transaction_id', 'Transaksi asal harus untuk barang yang sama.');
+        }
+    }
+
+    // Tolak jika ada koreksi lain yang belum dilihat petugas
+    private function guardRepeatCorrection(array $data): void
+    {
+        if (($data['reason'] ?? null) !== 'CORRECTION') {
+            return;
+        }
+
+        $count = StockTransaction::where('corrects_transaction_id', $data['corrects_transaction_id'])->count();
+
+        if ($count !== (int) ($data['known_corrections'] ?? 0)) {
+            $this->fail('corrects_transaction_id', 'Transaksi ini sudah dikoreksi. Buka ulang detailnya sebelum mengoreksi lagi.');
         }
     }
 

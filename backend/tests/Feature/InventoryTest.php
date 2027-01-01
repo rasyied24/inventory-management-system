@@ -33,7 +33,7 @@ class InventoryTest extends TestCase
 
     private function item(): Item
     {
-        return app(ItemService::class)->create(['name' => 'Kertas', 'unit' => 'rim', 'minimum_stock' => 5]);
+        return app(ItemService::class)->create(['name' => 'Kertas '.Str::random(6), 'unit' => 'rim', 'minimum_stock' => 5]);
     }
 
     private function trx(User $user, Item $item, string $type, int $qty, array $extra = [], ?string $key = null)
@@ -175,5 +175,27 @@ class InventoryTest extends TestCase
         $this->trx($user, $item, 'OUT', 2, $date(-2))->assertCreated();
 
         $this->assertSame(0.0, $this->stock($item));
+    }
+
+    public function test_item_name_must_be_unique(): void
+    {
+        $user = $this->user();
+        $data = ['name' => 'Map Plastik', 'unit' => 'pcs', 'minimum_stock' => 1];
+
+        $this->as($user)->postJson('/api/items', $data)->assertCreated();
+        $this->as($user)->postJson('/api/items', [...$data, 'name' => 'map plastik'])
+            ->assertJsonValidationErrors('name');
+    }
+
+    public function test_repeated_correction_requires_latest_data(): void
+    {
+        $user = $this->user();
+        $item = $this->item();
+        $id = $this->trx($user, $item, 'IN', 10)->json('id');
+        $correction = ['reason' => 'CORRECTION', 'corrects_transaction_id' => $id, 'correction_reason' => 'Salah'];
+
+        $this->trx($user, $item, 'ADJUSTMENT_OUT', 1, $correction)->assertCreated();
+        $this->trx($user, $item, 'ADJUSTMENT_OUT', 1, $correction)->assertUnprocessable();
+        $this->trx($user, $item, 'ADJUSTMENT_OUT', 1, [...$correction, 'known_corrections' => 1])->assertCreated();
     }
 }
