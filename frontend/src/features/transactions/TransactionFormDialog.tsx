@@ -14,6 +14,7 @@ import { uuid, type Transaction } from './types'
 
 type Option = { id: number; item_code: string; name: string; unit: string; current_stock: string }
 type Props = { original: Transaction | null; onClose: () => void; onSaved: () => void }
+const today = new Date().toLocaleDateString('en-CA')
 
 export default function TransactionFormDialog({ original, onClose, onSaved }: Props) {
   const [key] = useState(uuid)
@@ -22,7 +23,7 @@ export default function TransactionFormDialog({ original, onClose, onSaved }: Pr
   const [form, setForm] = useState({
     item_id: original ? String(original.item.id) : '',
     kind: original ? (original.type.endsWith('OUT') ? 'ADJUSTMENT_IN' : 'ADJUSTMENT_OUT') : 'IN',
-    quantity: '', partner: '', correction_reason: '', notes: '',
+    quantity: '', partner: '', correction_reason: '', notes: '', date: today,
   })
   const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -41,7 +42,7 @@ export default function TransactionFormDialog({ original, onClose, onSaved }: Pr
     const kind = kinds.find(([v]) => v === form.kind)?.[1]
     const unit = original?.item.unit ?? item?.unit
     const name = original?.item.name ?? item?.name
-    const ok = await confirmAction('Simpan transaksi?', `${kind}: ${formatQty(form.quantity)} ${unit} ${name}. Transaksi tidak bisa diubah atau dihapus.`)
+    const ok = await confirmAction('Simpan transaksi?', `${kind}: ${formatQty(form.quantity)} ${unit} ${name}, tanggal ${original ? today : form.date}. Transaksi tidak bisa diubah atau dihapus.`)
     if (!ok) return setConfirming(false)
 
     setSaving(true)
@@ -58,6 +59,7 @@ export default function TransactionFormDialog({ original, onClose, onSaved }: Pr
         supplier_name: form.kind === 'IN' ? form.partner : null,
         destination: form.kind === 'OUT' ? form.partner : null,
         notes: form.notes,
+        transaction_date: original ? null : form.date,
       } })
       toast.success('Transaksi disimpan.')
       onSaved()
@@ -112,6 +114,12 @@ export default function TransactionFormDialog({ original, onClose, onSaved }: Pr
             <Input id="quantity" type="text" inputMode="decimal" required pattern="[0-9]+([.][0-9]{1,2})?" title="Isi angka, maksimal 2 desimal" value={form.quantity}
               onChange={(e) => { const v = toDecimal(e.target.value); if (v !== null) set({ quantity: v }) }} />
           </div>
+          {!original && (
+            <div className="space-y-1">
+              <Label htmlFor="date">Tanggal transaksi</Label>
+              <Input id="date" type="date" required max={today} value={form.date} onChange={(e) => set({ date: e.target.value })} />
+            </div>
+          )}
           {(form.kind === 'IN' || form.kind === 'OUT') && (
             <div className="space-y-1">
               <Label htmlFor="partner">{form.kind === 'IN' ? 'Supplier' : 'Tujuan'} (opsional)</Label>

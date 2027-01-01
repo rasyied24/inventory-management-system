@@ -14,6 +14,11 @@ class StockTransactionRequest extends FormRequest
         $this->merge(['idempotency_key' => $this->header('Idempotency-Key')]);
     }
 
+    public function messages(): array
+    {
+        return ['transaction_date.before_or_equal' => 'Tanggal tidak boleh melewati hari ini.'];
+    }
+
     public function rules(): array
     {
         $adjustment = in_array($this->input('type'), ['ADJUSTMENT_IN', 'ADJUSTMENT_OUT'], true);
@@ -24,6 +29,7 @@ class StockTransactionRequest extends FormRequest
             'item_id' => ['required', 'integer', 'exists:items,id'],
             'type' => ['required', Rule::enum(TransactionType::class)],
             'quantity' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
+            'transaction_date' => [Rule::prohibitedIf($correction), 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'reason' => [Rule::requiredIf($adjustment), Rule::prohibitedIf(! $adjustment), 'nullable', Rule::enum(TransactionReason::class)],
             'corrects_transaction_id' => [Rule::requiredIf($correction), Rule::prohibitedIf(! $correction), 'nullable', 'integer', 'exists:stock_transactions,id'],
             'correction_reason' => [Rule::requiredIf($correction), 'nullable', 'string', 'max:255'],

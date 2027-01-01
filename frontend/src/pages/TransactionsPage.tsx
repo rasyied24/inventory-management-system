@@ -55,7 +55,8 @@ export default function TransactionsPage() {
     ['Barang', `${detail.item.item_code} · ${detail.item.name}`],
     ['Jenis', typeInfo[detail.type].label],
     ['Jumlah', `${qty(detail)} ${detail.item.unit}`],
-    ['Waktu', new Date(detail.created_at).toLocaleString('id-ID')],
+    ['Tanggal transaksi', new Date(`${detail.transaction_date}T00:00:00`).toLocaleDateString('id-ID')],
+    ['Dicatat pada', new Date(detail.created_at).toLocaleString('id-ID')],
     ['Dicatat oleh', detail.user.name],
     ['Supplier', detail.supplier_name],
     ['Tujuan', detail.destination],
@@ -112,7 +113,7 @@ export default function TransactionsPage() {
                 <TableRow key={t.id} className="hover:bg-blue-50/50">
                   <TableCell>
                     <p className="font-medium">{t.transaction_number}</p>
-                    <p className="text-xs text-muted-foreground">{new Date(t.created_at).toLocaleString('id-ID')}</p>
+                    <p className="text-xs text-muted-foreground">{new Date(`${t.transaction_date}T00:00:00`).toLocaleDateString('id-ID')}</p>
                   </TableCell>
                   <TableCell>{t.item.name}</TableCell>
                   <TableCell><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${typeInfo[t.type].color}`}>{typeInfo[t.type].label}</span></TableCell>

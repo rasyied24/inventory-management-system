@@ -25,11 +25,12 @@ class StockTransactionController extends Controller
             ->filter($filters)
             ->when($filters['item_id'] ?? null, fn ($query, $itemId) => $query
                 ->where('item_id', $itemId)
+                ->orderByDesc('transaction_date')
                 ->select('stock_transactions.*')
                 // Saldo setelah tiap transaksi
                 ->selectSub(DB::table('stock_transactions as s')
                     ->whereColumn('s.item_id', 'stock_transactions.item_id')
-                    ->whereColumn('s.id', '<=', 'stock_transactions.id')
+                    ->whereRaw('(s.transaction_date, s.id) <= (stock_transactions.transaction_date, stock_transactions.id)')
                     ->selectRaw("sum(case when s.type in ('IN','ADJUSTMENT_IN') then s.quantity else -s.quantity end)"), 'balance'))
             ->latest('id')
             ->paginate(10);

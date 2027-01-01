@@ -160,4 +160,20 @@ class InventoryTest extends TestCase
             'is_active' => false, 'deactivation_reason' => 'Tidak dijual',
         ])->assertUnprocessable()->assertJsonValidationErrors('is_active');
     }
+
+    public function test_backdated_transaction_never_makes_past_balance_negative(): void
+    {
+        $user = $this->user();
+        $item = $this->item();
+        $date = fn (int $days) => ['transaction_date' => today()->addDays($days)->toDateString()];
+
+        $this->trx($user, $item, 'IN', 10, $date(-3))->assertCreated();
+        $this->trx($user, $item, 'OUT', 8, $date(-1))->assertCreated();
+        $this->trx($user, $item, 'OUT', 5, $date(-2))->assertUnprocessable();
+        $this->trx($user, $item, 'OUT', 1, $date(-4))->assertUnprocessable();
+        $this->trx($user, $item, 'IN', 1, $date(1))->assertUnprocessable();
+        $this->trx($user, $item, 'OUT', 2, $date(-2))->assertCreated();
+
+        $this->assertSame(0.0, $this->stock($item));
+    }
 }

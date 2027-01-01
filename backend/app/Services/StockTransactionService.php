@@ -44,6 +44,16 @@ class StockTransactionService
                     $this->fail('quantity', 'Stok melebihi batas maksimum.');
                 }
 
+                $date = $data['transaction_date'] ?? today()->toDateString();
+
+                if ($sign < 0) {
+                    $available = $this->availableFrom($item, $date);
+
+                    if ($this->cents($data['quantity']) > $available) {
+                        $this->fail('quantity', 'Stok pada tanggal tersebut atau sesudahnya tidak cukup. Maksimal: '.str_replace('.', ',', (string) ($available / 100)).' '.$item->unit.'.');
+                    }
+                }
+
                 $number = DB::scalar("SELECT nextval('transaction_number_seq')");
 
                 $transaction = StockTransaction::create([
@@ -51,7 +61,7 @@ class StockTransactionService
                     'transaction_number' => sprintf('TRX-%s-%06d', now()->format('Ymd'), $number),
                     'user_id' => $user->id,
                     'request_hash' => $hash,
-                    'transaction_date' => today(),
+                    'transaction_date' => $date,
                 ]);
 
                 $item->current_stock = number_format($balance / 100, 2, '.', '');
@@ -63,6 +73,31 @@ class StockTransactionService
             // Key sama dipakai bersamaan untuk barang berbeda
             return $this->replay($key, $hash) ?? throw $e;
         }
+    }
+
+    // Saldo terendah sejak tanggal tersebut, dalam satuan sen
+    private function availableFrom(Item $item, string $date): int
+    {
+        $balance = 0;
+        $atDate = 0;
+        $lowestAfter = PHP_INT_MAX;
+
+        $rows = StockTransaction::where('item_id', $item->id)
+            ->orderBy('transaction_date')->orderBy('id')
+            ->toBase()->get(['type', 'quantity', 'transaction_date']);
+
+        foreach ($rows as $row) {
+            $sign = TransactionType::from($row->type)->increasesStock() ? 1 : -1;
+            $balance += $sign * $this->cents($row->quantity);
+
+            if ($row->transaction_date <= $date) {
+                $atDate = $balance;
+            } else {
+                $lowestAfter = min($lowestAfter, $balance);
+            }
+        }
+
+        return min($atDate, $lowestAfter);
     }
 
     private function replay(string $key, string $hash): ?StockTransaction
